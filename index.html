@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#5b2199">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🕎</text></svg>">
+<title>מי הכי סביר? · חנוכה תשפ״ז</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<style>
+:root{
+  --bg:#8a4fd6; --field:#5b2199; --card:#fff; --ink:#2a1650; --muted:#6c5a8f;
+  --flame:#ff6a2b; --gold:#f3c33c; --sel:#f0e6ff; --line:#e7defa; --ok:#1f9d55;
+  --silver:#c9ced8; --bronze:#d9925b; --radius:22px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#2a0f52; --field:#1b0838; --card:#fff; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:Rubik,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  background:var(--bg); color:var(--ink); min-height:100vh; min-height:100dvh;
+  -webkit-text-size-adjust:100%;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+header{
+  background:var(--field); color:#fff; padding:14px 16px 12px;
+  padding-top:calc(58px + env(safe-area-inset-top));
+}
+.hwrap{max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+h1{font-size:1.35rem;font-weight:800;margin:0;flex:1 1 auto;line-height:1.2}
+h1 small{display:block;font-size:.8rem;font-weight:500;color:#e5d6ff;margin-top:2px}
+.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600}
+.me{display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap}
+.me b{font-weight:700}
+.me .sp{flex:1}
+.pill{
+  position:fixed; top:calc(10px + env(safe-area-inset-top)); inset-inline-start:10px; z-index:50;
+  background:var(--gold); color:#3a1d00; border:0; border-radius:999px;
+  padding:8px 14px; min-height:40px; font-weight:700; box-shadow:0 3px 10px rgba(0,0,0,.25)
+}
+.pill.off{background:#fff;color:var(--field)}
+.langbtn{position:fixed;top:calc(10px + env(safe-area-inset-top));inset-inline-end:10px;z-index:50;min-height:40px;background:var(--field)}
+main{max-width:760px;margin:0 auto;padding:12px 12px 60px}
+.card{background:var(--card);border-radius:var(--radius);padding:18px;margin:12px 0;box-shadow:0 6px 22px rgba(20,0,60,.18)}
+.center{text-align:center}
+h2{font-size:1.3rem;margin:.2em 0 .5em;font-weight:800}
+h3{font-size:1.05rem;margin:.2em 0 .6em;font-weight:700}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:14px;padding:12px 18px;min-height:48px;font-weight:700;background:var(--field);color:#fff;font-size:1rem}
+.btn.hot{background:var(--flame)}
+.btn.gold{background:var(--gold);color:#3a1d00}
+.btn.light{background:var(--sel);color:var(--field)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.wide{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>.btn{flex:1 1 140px}
+input[type=password],input[type=text]{width:100%;padding:14px;border-radius:14px;border:2px solid var(--line);font-size:1.1rem;min-height:50px;text-align:center;letter-spacing:.1em}
+.err{color:#c62828;font-weight:600;margin-top:10px}
+.note{background:var(--sel);border-radius:14px;padding:10px 12px;margin-top:10px}
+/* avatars */
+.av{border-radius:50%;object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;background:#999}
+.av64{width:64px;height:64px;font-size:1.6rem}
+.av48{width:48px;height:48px;font-size:1.2rem}
+.av28{width:28px;height:28px;font-size:.8rem}
+.av36{width:36px;height:36px;font-size:.95rem}
+.av110{width:110px;height:110px;font-size:2.6rem}
+/* grids */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.pick{background:#faf7ff;border:2px solid var(--line);border-radius:16px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px;color:var(--ink);font-weight:600}
+.pick:hover{border-color:#cbb4f5}
+.pick.sel{background:var(--sel);border-color:var(--field);box-shadow:0 0 0 2px var(--field) inset}
+.pick span{font-size:.92rem;line-height:1.15;text-align:center;word-break:break-word}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.vbtn{display:flex;align-items:center;gap:8px;background:#faf7ff;border:2px solid var(--line);border-radius:14px;padding:6px 8px;min-height:60px;color:var(--ink);font-weight:600;text-align:start}
+.vbtn.sel{background:var(--sel);border-color:var(--field);box-shadow:0 0 0 2px var(--field) inset}
+.role{display:inline-block;background:var(--flame);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;margin:6px 0 8px}
+.role.b{background:var(--field)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--sel);border-radius:999px;padding:3px 10px 3px 4px;font-size:.88rem;font-weight:600}
+[dir=rtl] .chip{padding:3px 4px 3px 10px}
+/* question */
+.cat{color:var(--field);font-weight:700;font-size:.9rem}
+.badge{display:inline-block;background:var(--gold);color:#3a1d00;border-radius:999px;padding:3px 10px;font-weight:700;font-size:.85rem}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.qtext{font-size:1.35rem;font-weight:700;line-height:1.35;margin:12px 0}
+.timer{height:12px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:6px}
+.timer i{display:block;height:100%;width:100%;background:var(--field);border-radius:999px;transition:width .25s linear}
+.timer.low i{background:var(--flame)}
+.tsec{font-weight:700;font-variant-numeric:tabular-nums;font-size:.95rem}
+.tsec.low{color:var(--flame)}
+.mod{border:2px dashed #cbb4f5;background:#fbf8ff}
+.mod h3{color:var(--field)}
+/* reveal bars */
+.bars{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.bar{display:flex;align-items:center;gap:8px}
+.bar .nm{width:92px;font-weight:600;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .tr{flex:1;background:#f3eefc;border-radius:10px;height:30px;overflow:hidden}
+.bar .fl{height:100%;background:#b796ec;border-radius:10px;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;color:#fff;font-weight:800;min-width:30px;animation:grow .8s ease-out}
+.bar.win .fl{background:linear-gradient(90deg,var(--gold),var(--flame))}
+[dir=rtl] .bar.win .fl{background:linear-gradient(270deg,var(--gold),var(--flame))}
+@keyframes grow{from{transform:scaleX(0)}}
+[dir=ltr] .bar .fl{transform-origin:left}
+[dir=rtl] .bar .fl{transform-origin:right}
+.winner{display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px 0 4px}
+.winner .ppl{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.winner .ppl div{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:1.1rem}
+.winner .av{box-shadow:0 0 0 4px var(--flame)}
+.tie{font-size:1.5rem;font-weight:800;color:var(--flame)}
+.story{font-weight:700;color:var(--field);font-size:1.1rem}
+/* leaderboard */
+.lb{display:flex;flex-direction:column;gap:6px}
+.lbr{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:14px;background:#f7f3fe}
+.lbr .rk{width:30px;text-align:center;font-weight:800}
+.lbr .n{flex:1;font-weight:600}
+.lbr .p{font-weight:800;font-variant-numeric:tabular-nums}
+.lbr.r1{background:linear-gradient(90deg,#fff3c4,#ffe28a)}
+.lbr.r2{background:linear-gradient(90deg,#f1f3f7,#dde1e8)}
+.lbr.r3{background:linear-gradient(90deg,#fbe5d3,#f1c39d)}
+.lbr.me-row{outline:2px solid var(--field)}
+/* trivia */
+.trivia{border:3px solid var(--gold)}
+.tq{font-weight:700;font-size:1.1rem;margin:6px 0 12px;line-height:1.35}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.topt{background:#fffaf0;border:2px solid #f1dfa9;border-radius:14px;padding:10px;min-height:56px;font-weight:600;color:var(--ink)}
+.topt.sel{background:var(--gold);border-color:#c99a10}
+.topt[disabled]{cursor:default}
+.saved{color:var(--ok);font-weight:700;margin-top:10px}
+/* champion */
+.champ{background:linear-gradient(160deg,#fff,#fff7dc);text-align:center;border:3px solid var(--gold)}
+.crown{font-size:3rem;display:inline-block;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.champ .ppl{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;margin:8px 0}
+.champ .ppl div{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:1.25rem}
+.champ .av{box-shadow:0 0 0 5px var(--gold),0 0 28px 8px rgba(243,195,60,.85)}
+.champ .ttl{font-weight:800;color:#a46a00;font-size:1.15rem}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
+.confetti i{position:absolute;top:-40px;font-style:normal;animation:fall linear infinite}
+.confetti i.dot{width:10px;height:10px;border-radius:50%}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+/* menorah */
+.menorah{display:block;margin:4px auto 0;width:100%;max-width:340px;height:auto}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:flicker 1.4s ease-in-out infinite alternate}
+.flame.grow{animation:light 1.3s ease-out,flicker 1.4s 1.3s ease-in-out infinite alternate}
+.glow{animation:glow 2.2s ease-in-out infinite alternate}
+@keyframes flicker{0%{transform:scale(1,1) rotate(-2deg)}50%{transform:scale(.92,1.07) rotate(2deg)}100%{transform:scale(1.04,.95) rotate(-1deg)}}
+@keyframes light{0%{transform:scale(0);filter:brightness(3)}60%{transform:scale(1.3,1.4)}100%{transform:scale(1)}}
+@keyframes glow{to{opacity:.55}}
+.night{color:#fff;text-align:center;font-weight:700;margin:2px 0 4px;text-shadow:0 1px 3px rgba(0,0,0,.25)}
+.static .fl{animation:none}
+@media (prefers-reduced-motion: reduce){
+  .flame,.flame.grow,.glow,.crown,.bar .fl{animation:none!important}
+  .confetti{display:none}
+  .timer i{transition:none}
+}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<button id="mute" class="pill" type="button"></button>
+<button id="lang" class="ghost langbtn" type="button"></button>
+<header><div class="hwrap">
+  <h1 id="title"></h1>
+  <div id="mebar" class="me hide"></div>
+</div></header>
+<main id="app"></main>
+<audio id="audio" loop preload="auto"></audio>
+<script>
+'use strict';
+/* ============================================================
+   SETTINGS — edit freely
+   ============================================================ */
+const FB_CONFIG = {
+  apiKey: "AIzaSyCOwOvXarbL54AwPXZGGoFzwG7F46EXJDc",
+  authDomain: "chanukah-game-d91c68.firebaseapp.com",
+  databaseURL: "https://chanukah-game-d91c68-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "chanukah-game-d91c68",
+  storageBucket: "chanukah-game-d91c68.firebasestorage.app",
+  messagingSenderId: "585348181050",
+  appId: "1:585348181050:web:b5d83752aa430943c89903"
+};
+const GAME_TITLE = ['מי הכי סביר? · חנוכה תשפ״ז', 'Who’s Most Likely? · Hanukkah 2026'];
+const DEFAULT_LANGUAGE = 'he';        // 'he' or 'en'
+const VOTE_SECONDS = 45;
+const SESSION_MINUTES = 30;           // log out this long after the code was typed (not mid-question)
+const END_LOGOUT_SECONDS = 120;       // log out this long after the game ends
+const TIMEZONE = 'Asia/Jerusalem';
+const NIGHTFALL_HOUR = 17;
+// Gregorian date of 25 Kislev; night 1 is the evening before.
+const HANUKKAH_DAY1 = {2026:'2026-12-05',2027:'2027-12-25',2028:'2028-12-13',2029:'2029-12-02',2030:'2030-12-21',
+  2031:'2031-12-10',2032:'2032-11-28',2033:'2033-12-17',2034:'2034-12-07',2035:'2035-12-26'};
+
+const CATS = [
+  ['שובבות ונאמנות','Mischief & Loyalty'],
+  ['כאוס יומיומי ומוזרויות','Everyday Chaos & Quirks'],
+  ['טיולים והרפתקאות','Travel & Adventure'],
+  ['מה היה קורה אם, וכוחות על','Hypotheticals & Superpowers'],
+  ['מיוחדים למשפחה','Family Specials'],
+];
+// [category, Hebrew, English, optional roles [[he,en],[he,en]]]
+const Q = [
+  [0,'למי הייתם מתקשרים ראשון אם שברתם בטעות משהו יקר והייתם צריכים להסתיר את זה?','Who would you call first if you accidentally broke something expensive and needed to cover it up?'],
+  [0,'מי הכי סביר שישכנע את השוטר לוותר למשפחה על דו״ח מהירות?','Who is most likely to talk the family out of a speeding ticket?'],
+  [0,'אם כל המשפחה הייתה נתקעת על אי בודד, מי היה מצית אש בטעות, ומי היה מכבה אותה?','If the whole family got stranded on a deserted island, who would accidentally start a fire, and who would put it out?',[['מצית את האש','Starts the fire'],['מכבה אותה','Puts it out']]],
+  [0,'מי באמת היה שומר סוד ענק בלי לרמוז אפילו רמז אחד?','Who would actually keep a huge secret without dropping a single hint?'],
+  [0,'אם היינו מתכננים שוד בנק משפחתי, מי היה המוח ומי היה מפעיל את האזעקה?','If we planned a family bank heist, who would be the mastermind and who would trip the alarm?',[['המוח','The mastermind'],['מפעיל את האזעקה','Trips the alarm']]],
+  [0,'מי הכי סביר שיבריח חטיפים לקולנוע כמו סוכן חשאי?','Who is most likely to smuggle snacks into a movie theater like a covert operative?'],
+  [1,'מי לוקח הכי הרבה זמן להתארגן כשכולם כבר מחכים באוטו?','Who takes the longest to get ready when everyone is already waiting in the car?'],
+  [1,'מי הכי סביר שישרוד אפוקליפסת זומבים רק עם דברים מהמחסן או מהמטבח?','Who is most likely to survive a zombie apocalypse using only things found in the garage or kitchen?'],
+  [1,'מי היה מנצח בתחרות בישול רק עם שאריות אקראיות מהמקרר?','Who would win a cooking competition using only random leftovers in the fridge?'],
+  [1,'מי הכי סביר שיאמץ חיה משוטטת בלי לשאול אף אחד?','Who is most likely to adopt a stray animal without asking anyone first?'],
+  [1,'מי היה מתפרסם בטעות באינטרנט בגלל משהו מגוחך לגמרי?','Who would accidentally become famous on the internet for something completely ridiculous?'],
+  [1,'מי הכי סביר שישכח למה נכנס לחדר, שלוש פעמים ברצף?','Who is most likely to forget why they walked into a room, three times in a row?'],
+  [2,'מי מסרב לשאול איך מגיעים גם כשהוא אבוד לגמרי?','Who refuses to ask for directions even when completely lost?'],
+  [2,'מי אורז הרבה יותר מדי לסוף שבוע?','Who packs way too much for a weekend trip?'],
+  [2,'מי היה טועם את האוכל הכי מוזר בחופשה משפחתית בלי לחשוב פעמיים?','Who would try the weirdest food on a family vacation without hesitating?'],
+  [2,'מי הכי סביר שיפספס טיסה כי הסתובב בחנויות בשדה התעופה?','Who is most likely to miss a flight because they were browsing at the airport?'],
+  [2,'אם כולם היו מונחתים בעיר זרה בלי טלפון, מי היה מוצא את הדרך חזרה ראשון?','If everyone was dropped into a foreign city with no phone, who would find their way back first?'],
+  [3,'מי היה חושף בטעות את הזהות הסודית שלו תוך 24 שעות מקבלת כוחות על?','Who would accidentally give away their secret identity within 24 hours of getting superpowers?'],
+  [3,'מי היה שורד הכי הרבה זמן בסרט אימה, ומי היה יורד לבדוק את הרעש המוזר במרתף?','Who would survive the longest in a horror movie, and who would investigate the strange noise in the basement?',[['שורד הכי הרבה זמן','Survives the longest'],['יורד לבדוק במרתף','Checks the basement']]],
+  [3,'אם כולם היו מתחלפים בגופים ליום אחד, מי היה נתפס ראשון כשהוא מעמיד פנים שהוא מישהו אחר?','If everyone swapped bodies for a day, who would get caught pretending to be someone else first?'],
+  [3,'מי היה מבזבז מיליון דולר הכי מהר, ומה היה קונה קודם?','Who would spend a million dollars the fastest, and what would they buy first?'],
+  [3,'מי הכי סביר שיתיידד עם חייזר אם חללית הייתה נוחתת בחצר?','Who is most likely to befriend an alien if a spaceship landed in the backyard?'],
+  // Family specials: replace with your own inside jokes
+  [4,'מי הכי מפחיד בבית?','Who is the scariest one at home?'],
+  [4,'למי יש את האנגלית הכי טובה?','Who has the best English?'],
+  [4,'מי הכי סביר שיהיה צמחוני?','Who is most likely to become a vegetarian?'],
+  [4,'מי יהיה הכי עשיר?','Who will be the richest?'],
+  [4,'מי נוהג הכי טוב?','Who drives the best?'],
+  [4,'מי מחרטט הכי הרבה באף?','Who talks the most nonsense with a straight face?'],
+  [4,'מי הכי זייפן?','Who is the biggest faker?'],
+  [4,'מי הכי משכיל?','Who is the most educated?'],
+  [4,'למי יהיה עשרה ילדים?','Who will have ten kids?'],
+  [4,'למי יש את המרק עוף הכי טעים?','Who makes the best chicken soup?'],
+  [4,'מי מביא הכי הרבה נחת להורים?','Who brings the parents the most nachas?'],
+  [4,'למי יש הכי הרבה כינויים?','Who has the most nicknames?'],
+  [4,'מי הכי סביר שיהיה פוליטיקאי?','Who is most likely to be a politician?'],
+];
+// Hanukkah trivia: [he, en, [[he,en] correct, [he,en] x3 wrong]]  — keep order (seeded)
+const TV = [
+  ['כמה לילות נמשכת חנוכה?','How many nights does Hanukkah last?',[['8','8'],['7','7'],['10','10'],['6','6']]],
+  ['באיזה חודש עברי מתחילה חנוכה?','In which Hebrew month does Hanukkah begin?',[['כסלו','Kislev'],['טבת','Tevet'],['חשוון','Cheshvan'],['שבט','Shevat']]],
+  ['באיזה תאריך מתחילה חנוכה?','On what date does Hanukkah begin?',[['כ״ה בכסלו','25 Kislev'],['ט״ו בכסלו','15 Kislev'],['א׳ בטבת','1 Tevet'],['כ״ה בטבת','25 Tevet']]],
+  ['איך נקרא הנר שבעזרתו מדליקים את שאר הנרות?','What is the helper candle used to light the others called?',[['השמש','The shamash'],['השומר','The guard'],['הנר הראשי','The head candle'],['המאיר','The illuminator']]],
+  ['כמה נרות מדליקים בסך הכול בכל החג, כולל השמש?','How many candles are lit over the whole holiday, including the shamash?',[['44','44'],['36','36'],['40','40'],['52','52']]],
+  ['מי עמד בראש מרד החשמונאים בקרבות?','Who led the Maccabees in battle?',[['יהודה המכבי','Judah the Maccabee'],['שמשון','Samson'],['גדעון','Gideon'],['דוד המלך','King David']]],
+  ['מי היה אביו של יהודה המכבי?','Who was Judah the Maccabee’s father?',[['מתתיהו','Mattathias'],['אהרן','Aaron'],['אלעזר','Elazar'],['יוחנן','Yochanan']]],
+  ['איזה מלך יווני גזר גזירות על היהודים בסיפור חנוכה?','Which Greek king issued decrees against the Jews in the Hanukkah story?',[['אנטיוכוס','Antiochus'],['אלכסנדר מוקדון','Alexander the Great'],['נבוכדנאצר','Nebuchadnezzar'],['טיטוס','Titus']]],
+  ['לכמה ימים הספיק פך השמן שנמצא, לפי הנס?','According to the miracle, how many days did the jar of oil last?',[['8','8'],['1','1'],['3','3'],['7','7']]],
+  ['לכמה זמן היה אמור להספיק השמן שנמצא?','How long should the oil that was found have lasted?',[['יום אחד','One day'],['שבוע','A week'],['שלושה ימים','Three days'],['חודש','A month']]],
+  ['אילו אותיות מופיעות על סביבון בארץ ישראל?','Which letters are on a dreidel in Israel?',[['נ ג ה פ','Nun Gimel Hey Pey'],['נ ג ה ש','Nun Gimel Hey Shin'],['א ב ג ד','Alef Bet Gimel Dalet'],['ח נ כ ה','Chet Nun Kaf Hey']]],
+  ['מה פירוש האותיות נ ג ה פ על הסביבון?','What do the letters Nun Gimel Hey Pey stand for?',[['נס גדול היה פה','A great miracle happened here'],['נר גדול הדלקנו פה','We lit a great candle here'],['נס גדול היה פעם','A great miracle happened once'],['נלך גם הם פה','We’ll go, they’re here too']]],
+  ['איזו אות מופיעה על סביבון בחוץ לארץ במקום פ?','Which letter replaces Pey on dreidels outside Israel?',[['ש','Shin'],['ת','Tav'],['ק','Kuf'],['ל','Lamed']]],
+  ['במשחק הסביבון, מה עושים כשנופלים על ג?','In the dreidel game, what happens when you land on Gimel?',[['לוקחים את כל הקופה','Take the whole pot'],['לוקחים חצי','Take half'],['שמים מטבע','Put in a coin'],['לא קורה כלום','Nothing happens']]],
+  ['במשחק הסביבון, מה עושים כשנופלים על ה?','In the dreidel game, what happens when you land on Hey?',[['לוקחים חצי מהקופה','Take half the pot'],['לוקחים הכול','Take everything'],['מפסידים תור','Lose a turn'],['שמים שני מטבעות','Put in two coins']]],
+  ['מה פירוש המילה חנוכה?','What does the word Hanukkah mean?',[['חנוכת המקדש (הקדשה)','Dedication (of the Temple)'],['אור','Light'],['ניצחון','Victory'],['שמן','Oil']]],
+  ['איזה בית מקדש טוהר וחונך מחדש בסיפור חנוכה?','Which Temple was rededicated in the Hanukkah story?',[['בית המקדש השני','The Second Temple'],['בית המקדש הראשון','The First Temple'],['המשכן במדבר','The Tabernacle in the desert'],['בית הכנסת בעזה','The synagogue in Gaza']]],
+  ['למה אוכלים בחנוכה מאכלים מטוגנים בשמן?','Why do we eat fried foods on Hanukkah?',[['לזכר נס פך השמן','To remember the miracle of the oil'],['כי חורף וקר','Because it’s cold winter'],['לזכר הלחם במדבר','To remember the bread in the desert'],['כי כך אכלו היוונים','Because the Greeks ate that way']]],
+  ['מה השם העברי של ה״לאטקעס״?','What is the Hebrew name for latkes?',[['לביבות','Levivot'],['סופגניות','Sufganiyot'],['בורקס','Burekas'],['קציצות','Ktzitzot']]],
+  ['איזה שיר שרים בדרך כלל אחרי הדלקת הנרות?','Which song is usually sung after lighting the candles?',[['מעוז צור','Maoz Tzur'],['התקווה','Hatikvah'],['ירושלים של זהב','Yerushalayim Shel Zahav'],['הבה נגילה','Hava Nagila']]],
+  ['איזו תוספת אומרים בתפילה ובברכת המזון בחנוכה?','What addition is said in prayer and Grace After Meals on Hanukkah?',[['על הניסים','Al HaNisim'],['יעלה ויבוא','Ya’aleh VeYavo'],['רצה והחליצנו','Retzeh VeHachalitzenu'],['עננו','Aneinu']]],
+  ['איזו תפילת שבח אומרים בכל בוקר של חנוכה?','Which prayer of praise is said every morning of Hanukkah?',[['הלל','Hallel'],['סליחות','Selichot'],['כל נדרי','Kol Nidrei'],['תשליך','Tashlich']]],
+  ['איפה מסופר סיפור מלחמת החשמונאים?','Where is the story of the Maccabees’ war told?',[['בספרי המקבים','In the Books of Maccabees'],['במגילת אסתר','In the Scroll of Esther'],['בתורה','In the Torah'],['בספר תהילים','In Psalms']]],
+  ['כמה קנים היו למנורה בבית המקדש?','How many branches did the Temple menorah have?',[['7','7'],['8','8'],['9','9'],['6','6']]],
+  ['כמה מקומות לנרות יש בחנוכייה, כולל השמש?','How many candle spots does a hanukkiah have, including the shamash?',[['9','9'],['8','8'],['7','7'],['10','10']]],
+  ['מה שם המשפחה של המכבים?','What was the Maccabees’ family name?',[['החשמונאים','The Hasmoneans'],['בית דוד','The House of David'],['הלויים','The Levites'],['בני קורח','The sons of Korach']]],
+  ['באיזה מקום החל מרד החשמונאים?','Where did the Maccabean revolt begin?',[['מודיעין','Modi’in'],['ירושלים','Jerusalem'],['חברון','Hebron'],['יריחו','Jericho']]],
+  ['איך נקרא היום השמיני של חנוכה?','What is the eighth day of Hanukkah called?',[['זאת חנוכה','Zot Hanukkah'],['יום הנר','Yom HaNer'],['חנוכה רבה','Hanukkah Rabbah'],['מוצאי חנוכה','Motza’ei Hanukkah']]],
+  ['איזה שם נוסף יש לחנוכה?','What is another name for Hanukkah?',[['חג האורים','The Festival of Lights'],['חג האסיף','The Festival of Ingathering'],['חג הביכורים','The Festival of First Fruits'],['חג המצות','The Festival of Matzot']]],
+  ['איזו גיבורה קשורה לחנוכה ולמנהג לאכול מאכלי חלב?','Which heroine is linked to Hanukkah and the custom of eating dairy?',[['יהודית','Judith'],['אסתר','Esther'],['דבורה','Deborah'],['רות','Ruth']]],
+  ['איזה אח של יהודה המכבי נהרג כשתקף פיל מלחמה?','Which of Judah’s brothers died attacking a war elephant?',[['אלעזר','Elazar'],['יונתן','Jonathan'],['שמעון','Simon'],['יוחנן','Yochanan']]],
+  ['לפחות כמה זמן צריכים הנרות לדלוק אחרי צאת הכוכבים?','At least how long must the candles burn after nightfall?',[['חצי שעה','Half an hour'],['חמש דקות','Five minutes'],['שעתיים','Two hours'],['כל הלילה','All night']]],
+  ['איזה שמן נחשב הכי מהודר להדלקה?','Which oil is considered best for lighting?',[['שמן זית','Olive oil'],['שמן קנולה','Canola oil'],['שמן קוקוס','Coconut oil'],['שמן חמניות','Sunflower oil']]],
+  ['ביום שישי בחנוכה, מה מדליקים קודם?','On Friday during Hanukkah, which do you light first?',[['נרות חנוכה','Hanukkah candles'],['נרות שבת','Shabbat candles'],['לא משנה','It doesn’t matter'],['מדליקים רק נרות שבת','Only Shabbat candles are lit']]],
+  ['באיזה חודש לועזי חנוכה יכולה להסתיים לפעמים?','In which Gregorian month can Hanukkah sometimes end?',[['ינואר','January'],['פברואר','February'],['אוקטובר','October'],['מרץ','March']]],
+  ['איזה ראש חודש חל תמיד בתוך חנוכה?','Which new month always begins during Hanukkah?',[['טבת','Tevet'],['כסלו','Kislev'],['שבט','Shevat'],['אדר','Adar']]],
+  ['של מי היה החותם על פך השמן שנמצא?','Whose seal was on the jar of oil that was found?',[['הכהן הגדול','The High Priest'],['המלך','The king'],['הנביא','The prophet'],['יהודה המכבי','Judah the Maccabee']]],
+  ['מותר להשתמש באור נרות חנוכה כדי לקרוא?','May you use the Hanukkah candles’ light to read?',[['לא, רק להסתכל בהם','No, only to look at them'],['כן, תמיד','Yes, always'],['רק בשבת','Only on Shabbat'],['רק בלילה הראשון','Only on the first night']]],
+  ['השלימו: ״סביבון סוב סוב סוב, חנוכה הוא ___״','Complete: “Sevivon sov sov sov, Hanukkah hu ___”',[['חג טוב','chag tov'],['חג שמח','chag sameach'],['חג אורים','chag urim'],['חג גדול','chag gadol']]],
+  ['השלימו: ״באנו חושך ___״','Complete: “Banu choshech ___”',[['לגרש','legaresh (to drive away)'],['להאיר','leha’ir (to light up)'],['לנצח','lenatze’ach (to defeat)'],['לשמור','lishmor (to guard)']]],
+  ['כמה ברכות מברכים בלילה הראשון של חנוכה?','How many blessings are said on the first night of Hanukkah?',[['3','3'],['2','2'],['1','1'],['4','4']]],
+  ['איזו ברכה אומרים רק בלילה הראשון?','Which blessing is said only on the first night?',[['שהחיינו','Shehecheyanu'],['שעשה ניסים','She’asa Nissim'],['להדליק נר','Lehadlik Ner'],['בורא פרי הגפן','Borei Pri HaGafen']]],
+  ['לאיזה כיוון מוסיפים נרות בחנוכייה מדי ערב?','In which direction are candles added to the hanukkiah each night?',[['מימין לשמאל','Right to left'],['משמאל לימין','Left to right'],['מהאמצע החוצה','From the middle outward'],['לא משנה','It doesn’t matter']]],
+  ['איזה נר מדליקים ראשון בכל ערב?','Which candle is lit first each night?',[['הנר החדש של אותו ערב','The new candle added that night'],['הנר הימני ביותר','The rightmost candle'],['הנר הגבוה ביותר','The tallest candle'],['לא משנה','It doesn’t matter']]],
+  ['איפה נהוג להעמיד את החנוכייה?','Where is the hanukkiah traditionally placed?',[['בפתח או בחלון שפונה לרחוב','At the door or a window facing the street'],['בחדר השינה','In the bedroom'],['במטבח ליד הכיריים','In the kitchen by the stove'],['במרתף','In the basement']]],
+  ['איך נקרא הכסף שנותנים לילדים בחנוכה?','What is the money given to children on Hanukkah called?',[['דמי חנוכה','Hanukkah gelt'],['דמי כיס','Pocket money'],['מעות חיטים','Ma’ot Chitim'],['מחצית השקל','Half-shekel']]],
+  ['מה השם העברי של ״דריידל״?','What is the Hebrew name for a dreidel?',[['סביבון','Sevivon'],['גלגל','Galgal'],['סחרחרה','Sechrechra'],['קובייה','Kubiya']]],
+  ['איזה חפץ בבית המקדש הודלק מחדש בנס חנוכה?','Which Temple object was relit in the Hanukkah miracle?',[['המנורה','The menorah'],['מזבח הקטורת','The incense altar'],['ארון הברית','The Ark of the Covenant'],['השולחן','The table']]],
+];
+
+const STR = {
+  codeTitle:['הכניסו את קוד המשחק','Enter the game code'],
+  codeBtn:['כניסה','Enter'],
+  codeWrong:['הקוד לא נכון. נסו שוב.','Wrong code. Try again.'],
+  checking:['בודקים…','Checking…'],
+  loggedOut:['יצאתם מהמשחק. כדי לחזור, הכניסו שוב את הקוד.','You’ve been logged out. Enter the code again to come back.'],
+  loadFail:['לא הצלחנו לטעון את המשחק. בדקו את החיבור ונסו שוב.','Couldn’t load the game. Check your connection and try again.'],
+  whoAreYou:['מי את/ה?','Who are you?'],
+  notYou:['לא את/ה?','Not you?'],
+  logout:['יציאה','Log out'],
+  onlineNow:['מחוברים עכשיו ({n}/{t})','Online now ({n}/{t})'],
+  waiting:['מחכים למנחה…','Waiting for the host…'],
+  hostsAre:['מנחים: {m}','Hosts: {m}'],
+  shuffle:['ערבוב השאלות','Shuffle the questions'],
+  start:['התחלת המשחק','Start the game'],
+  hostTools:['כלי מנחה','Host tools'],
+  qOf:['שאלה {x} מתוך {y}','Question {x} of {y}'],
+  voteBtn:['הצבעה','Vote'],
+  pickBoth:['בחרו שני אנשים, אחד לכל תפקיד','Pick two people, one for each role'],
+  tapToVote:['לחצו על מישהו כדי להצביע','Tap someone to vote'],
+  voted:['ההצבעה שלך נקלטה… אפשר לשנות עד שהזמן נגמר.','Your vote is in… you can change it until time runs out.'],
+  change:['שינוי ההצבעה','Change vote'],
+  timeUp:['הזמן נגמר!','Time’s up!'],
+  votedCount:['{n} מתוך {t} הצביעו','{n} of {t} voted'],
+  revealNow:['לחשוף עכשיו','Reveal now'],
+  add30:['עוד 30 שניות','+30 seconds'],
+  skip:['דילוג על השאלה','Skip question'],
+  endGame:['סיום המשחק','End the game'],
+  confirmEnd:['לסיים את המשחק עכשיו?','End the game now?'],
+  next:['השאלה הבאה','Next question'],
+  final:['לתוצאות הסופיות','To the final results'],
+  tie:['תיקו!','Tie!'],
+  winnerIs:['הרוב בחר:','The majority picked:'],
+  story:['ספרו לנו את הסיפור!','Tell us the story!'],
+  noVotes:['אף אחד לא הצביע בשאלה הזו','Nobody voted on this one'],
+  votesN:['{n} קולות','{n} votes'],
+  lbTitle:['ניקוד: מי הצביע הכי הרבה כמו הרוב','Score: who voted most like the majority'],
+  pts:['{n} נק׳','{n} pts'],
+  endTitle:['סיימנו את כל השאלות. חג חנוכה שמח!','That’s all the questions. Happy Hanukkah!'],
+  champ1:['האלוף/ה','Champion'],
+  champN:['האלופים','Champions'],
+  triviaLb:['🕎 טריוויה של חנוכה','🕎 Hanukkah trivia'],
+  nCorrect:['{n} מתוך {t} נכונות','{n} of {t} correct'],
+  noTrivia:['אף אחד לא ענה על שאלות טריוויה','Nobody answered trivia questions'],
+  logoutSoon:['בעוד 2 דקות כולם יוצאו מהמשחק.','In 2 minutes everyone will be logged out.'],
+  newGame:['משחק חדש','New game'],
+  triviaTitle:['🕎 בינתיים, שאלת חנוכה','🕎 Meanwhile, a Hanukkah question'],
+  triviaSaved:['✔ התשובה נשמרה. התוצאות בסוף המשחק!','✔ Answer saved. Results at the end of the game!'],
+  muteOn:['🔇 השתקת מוזיקה','🔇 Mute music'],
+  muteOff:['🎵 הפעלת מוזיקה','🎵 Play music'],
+  langBtn:['English','עברית'],
+  night:['הלילה: נר {n} של חנוכה','Tonight: night {n} of Hanukkah'],
+  sub:['מי הכי סביר ש…? משחק משפחתי','Who’s most likely to…? A family game'],
+  noHost:['אף מנחה לא מחובר כרגע','No host is online right now'],
+};
+
+/* ============================================================
+   helpers
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const LS = {
+  get:k=>{try{return localStorage.getItem('hg_'+k)}catch(e){return null}},
+  set:(k,v)=>{try{localStorage.setItem('hg_'+k,v)}catch(e){}},
+  del:k=>{try{localStorage.removeItem('hg_'+k)}catch(e){}},
+};
+let lang = LS.get('lang') || DEFAULT_LANGUAGE;
+const L = () => lang==='he' ? 0 : 1;
+function t(key, vars){ let s = STR[key][L()]; if (vars) for (const k in vars) s = s.split('{'+k+'}').join(vars[k]); return s; }
+const tx = pair => pair[L()];
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const b64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+function xmur3(str){ let h=1779033703^str.length; for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19} return ()=>{h=Math.imul(h^(h>>>16),2246822507);h=Math.imul(h^(h>>>13),3266489909);return (h^=h>>>16)>>>0} }
+function mulberry32(a){ return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296} }
+const rngFor = seed => mulberry32(xmur3(String(seed))());
+function shuffled(n, rnd){ const a=[...Array(n).keys()]; for(let i=n-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a; }
+
+/* ============================================================
+   crypto
+   ============================================================ */
+async function deriveKey(code, salt, iter){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+}
+let encRoster = null;
+async function unlock(code){
+  if (!encRoster){
+    const r = await fetch('roster.enc.json', {cache:'no-cache'});
+    if (!r.ok) throw new Error('load');
+    encRoster = await r.json();
+  }
+  const key = await deriveKey(code, b64(encRoster.salt), encRoster.iter);
+  let pt;
+  try { pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(encRoster.iv)}, key, b64(encRoster.ct)); }
+  catch(e){ throw new Error('code'); }
+  return {list: JSON.parse(new TextDecoder().decode(pt)), key};
+}
+async function roomName(code){
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('room:'+code)));
+  return [...h.slice(0,16)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+/* ============================================================
+   music
+   ============================================================ */
+const audio = $('#audio');
+let musicOn = LS.get('music') !== '0';
+let musicWanted = false;      // true while logged in
+let musicMode = 'none';       // none | loading | file | synth
+let musicUrl = null;
+async function loadMusic(key){
+  if (musicMode==='file' || musicMode==='loading') return;
+  musicMode = 'loading';
+  try{
+    const r = await fetch('music.enc', {cache:'no-cache'});
+    if (!r.ok) throw 0;
+    const buf = new Uint8Array(await r.arrayBuffer());
+    const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:buf.slice(0,12)}, key, buf.slice(12));
+    musicUrl = URL.createObjectURL(new Blob([pt], {type:'audio/mpeg'}));
+    audio.src = musicUrl; audio.volume = 0.4;
+    musicMode = 'file';
+  }catch(e){ musicMode = 'synth'; }
+  tryMusic();
+}
+const synth = (()=>{
+  // a soft, original pentatonic loop
+  let ctx=null, master=null, timer=null, step=0, next=0;
+  const mel=[69,72,74,76,74,72,69,67, 69,72,76,79,76,74,72,null, 67,69,72,74,72,69,67,64, 62,64,67,69,67,64,62,null];
+  const bass=[45,45,48,48,43,43,40,40];
+  const f = m => 440*Math.pow(2,(m-69)/12);
+  function note(m, at, dur, type, vol){
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type; o.frequency.value=f(m);
+    g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(vol,at+0.03); g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+    o.connect(g); g.connect(master); o.start(at); o.stop(at+dur+0.05);
+  }
+  function sched(){
+    const sp=0.32;
+    while(next < ctx.currentTime+0.6){
+      const m = mel[step%mel.length]; if (m) note(m, next, sp*1.6, 'triangle', 0.18);
+      if (step%4===0) note(bass[(step/4)%bass.length], next, sp*3.6, 'sine', 0.22);
+      next += sp; step++;
+    }
+  }
+  return {
+    start(){
+      try{
+        if (!ctx){ ctx = new (window.AudioContext||window.webkitAudioContext)(); master=ctx.createGain(); master.gain.value=0.35; master.connect(ctx.destination); }
+        if (ctx.state==='suspended') ctx.resume();
+        if (!timer){ next = ctx.currentTime+0.1; timer=setInterval(sched,150); sched(); }
+      }catch(e){}
+    },
+    stop(){ if (timer){ clearInterval(timer); timer=null; } if (ctx && ctx.state==='running') ctx.suspend(); }
+  };
+})();
+function tryMusic(){
+  if (!musicWanted || !musicOn){ stopMusic(); return; }
+  try{ if (navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  if (musicMode==='file'){ audio.volume=0.4; if (audio.paused) audio.play().catch(()=>{}); }
+  else if (musicMode==='synth') synth.start();
+}
+function stopMusic(){ if (!audio.paused) audio.pause(); synth.stop(); }
+document.addEventListener('pointerdown', tryMusic, true);
+document.addEventListener('keydown', tryMusic, true);
+$('#mute').onclick = () => { musicOn = !musicOn; LS.set('music', musicOn?'1':'0'); paintChrome(); tryMusic(); };
+$('#lang').onclick = () => { lang = lang==='he'?'en':'he'; LS.set('lang', lang); paintChrome(); if (roster) render(); else showGate(); };
+
+/* ============================================================
+   firebase
+   ============================================================ */
+firebase.initializeApp(FB_CONFIG);
+const db = firebase.database();
+let offset = 0;
+db.ref('.info/serverTimeOffset').on('value', s => offset = s.val() || 0);
+const now = () => Date.now() + offset;
+
+let roster = null, me = null, room = null, cryptoKey = null;
+let S = null, V = {}, O = {};
+let refs = [];
+let connected = false, presenceRef = null;
+const rref = p => db.ref(`rooms/${room}/${p}`);
+
+function connectRoom(){
+  const on = (path, fn) => { const r = rref(path); r.on('value', fn); refs.push(r); };
+  on('state', s => { S = s.val(); render(); });
+  on('votes', s => { V = s.val() || {}; render(); });
+  on('online', s => { O = s.val() || {}; render(); });
+  const c = db.ref('.info/connected');
+  c.on('value', s => { connected = !!s.val(); setPresence(); });
+  refs.push(c);
+}
+function setPresence(){
+  if (!me || !room){ return; }
+  const r = rref('online/'+me.id);
+  presenceRef = r;
+  if (connected){ r.onDisconnect().remove(); r.set(true); }
+}
+function clearPresence(){
+  if (presenceRef){ presenceRef.onDisconnect().cancel(); presenceRef.remove(); presenceRef = null; }
+}
+window.addEventListener('pagehide', () => { if (presenceRef) presenceRef.remove(); });
+window.addEventListener('pageshow', e => { if (e.persisted) setPresence(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState==='visible') setPresence(); });
+
+/* ============================================================
+   roster helpers
+   ============================================================ */
+const PALETTE = ['#e0567a','#f08a24','#2a9d8f','#3a86ff','#8338ec','#ff006e','#06a77d','#c05299','#d1495b','#00798c','#6a4c93','#e76f51'];
+const byId = id => roster && roster.find(p => p.id===id);
+const nm = p => p ? ((lang==='en' && p.en) ? p.en : p.name) : '?';
+function av(p, size){
+  if (!p) return `<span class="av av${size}">?</span>`;
+  if (p.img) return `<img class="av av${size}" src="${p.img}" alt="">`;
+  const col = PALETTE[(parseInt(p.id.slice(1))-1) % PALETTE.length];
+  return `<span class="av av${size}" style="background:${col}" aria-hidden="true">${esc([...nm(p)][0]||'?')}</span>`;
+}
+const chip = p => `<span class="chip">${av(p,28)}${esc(nm(p))}</span>`;
+async function prepRoster(list){
+  for (const p of list){
+    if (p.photo){ try{ p.img = URL.createObjectURL(await (await fetch(p.photo)).blob()); }catch(e){ p.img = p.photo; } }
+  }
+  return list;
+}
+const onlineIds = () => roster ? roster.filter(p => O[p.id]).map(p => p.id) : [];
+const mods = () => roster.filter(p => p.mod);
+const curQ = () => S && S.order ? Q[S.order[S.i]] : null;
+function hasVoted(id){
+  const v = V[id]; const q = curQ();
+  return !!(v && S && v.round===S.round && v.a && (!q || !q[3] || v.b));
+}
+
+/* ============================================================
+   menorah
+   ============================================================ */
+function tonightNight(){
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:TIMEZONE,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(now())).map(x=>[x.type,x.value]));
+  const local = Date.UTC(+parts.year, +parts.month-1, +parts.day, +parts.hour, +parts.minute);
+  for (const y of [+parts.year, +parts.year-1]){
+    const d = HANUKKAH_DAY1[y]; if (!d) continue;
+    const [Y,M,D] = d.split('-').map(Number);
+    const start = Date.UTC(Y, M-1, D-1, NIGHTFALL_HOUR);
+    const n = Math.floor((local - start)/86400000) + 1;
+    if (n>=1 && n<=8) return n;
+  }
+  return 0;
+}
+let menorahGrown = false;
+function menorahSVG(){
+  const night = tonightNight(); const lit = night || 8;
+  const cx=160, dx=33, armY=96;
+  const order=[8,7,6,5,3,2,1,0]; // slots lit from the right
+  const slotX = s => cx + (s-4)*dx;
+  let arms='', cups='', cand='', flames='';
+  for (let k=1;k<=4;k++){
+    arms += `<path d="M${cx-k*dx} ${armY} A ${k*dx} ${k*17} 0 0 0 ${cx+k*dx} ${armY}" fill="none" stroke="url(#gd)" stroke-width="6" stroke-linecap="round"/>`;
+  }
+  const flame = (x, y, cls) => `<g><circle class="glow" cx="${x}" cy="${y-10}" r="17" fill="url(#gl)"/><path class="flame ${cls}" d="M${x} ${y-24} C${x+8} ${y-12} ${x+7} ${y-2} ${x} ${y} C${x-7} ${y-2} ${x-8} ${y-12} ${x} ${y-24}Z" fill="url(#fl)"/></g>`;
+  for (let r=0;r<8;r++){
+    const s = order[r], x = slotX(s);
+    cups += `<rect x="${x-11}" y="${armY-6}" width="22" height="7" rx="3" fill="url(#gd)"/>`;
+    cand += `<rect x="${x-5}" y="${armY-34}" width="10" height="28" rx="2" fill="${r%2?'#dbe9ff':'#fff'}" stroke="#d8cdee" stroke-width="1"/>`;
+    if (r < lit){ const grow = (!menorahGrown && night && r===lit-1) ? 'grow' : ''; flames += flame(x, armY-35, grow); }
+  }
+  const sy = armY-24;
+  cups += `<rect x="${cx-12}" y="${sy-6}" width="24" height="8" rx="3" fill="url(#gd)"/>`;
+  cand += `<rect x="${cx-5}" y="${sy-34}" width="10" height="28" rx="2" fill="#fff4cf" stroke="#e5cf86"/>`;
+  flames += flame(cx, sy-35, '');
+  menorahGrown = true;
+  const label = night ? `<div class="night">${esc(t('night',{n:night}))}</div>` : '';
+  return `<svg class="menorah" viewBox="0 0 320 200" role="img" aria-label="menorah">
+  <defs>
+   <linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe17a"/><stop offset="1" stop-color="#d49b12"/></linearGradient>
+   <linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff6a2b"/><stop offset=".55" stop-color="#ffb02e"/><stop offset="1" stop-color="#fff3a8"/></linearGradient>
+   <radialGradient id="gl"><stop offset="0" stop-color="#ffd36b" stop-opacity=".9"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient>
+  </defs>
+  ${arms}
+  <rect x="${cx-4}" y="${sy}" width="8" height="${178-sy}" fill="url(#gd)"/>
+  <path d="M${cx-46} 192 L${cx-22} 172 L${cx+22} 172 L${cx+46} 192 Z" fill="url(#gd)"/>
+  <rect x="${cx-56}" y="190" width="112" height="7" rx="3" fill="#c48a0c"/>
+  ${cups}${cand}${flames}
+  </svg>${label}`;
+}
+
+/* ============================================================
+   screens
+   ============================================================ */
+const app = $('#app');
+function paintChrome(){
+  document.documentElement.lang = lang; document.documentElement.dir = lang==='he'?'rtl':'ltr';
+  document.title = tx(GAME_TITLE);
+  $('#title').innerHTML = `${esc(tx(GAME_TITLE))}<small>${esc(t('sub'))}</small>`;
+  $('#lang').textContent = t('langBtn');
+  const m = $('#mute'); m.textContent = musicOn ? t('muteOn') : t('muteOff'); m.classList.toggle('off', !musicOn);
+  m.setAttribute('aria-pressed', String(!musicOn));
+  const bar = $('#mebar');
+  if (me){
+    bar.classList.remove('hide');
+    bar.innerHTML = `${av(me,36)}<b>${esc(nm(me))}</b><span class="sp"></span>
+      <button class="ghost" id="notme" type="button">${esc(t('notYou'))}</button>
+      <button class="ghost" id="logout" type="button">${esc(t('logout'))}</button>`;
+    $('#notme').onclick = () => { clearPresence(); me = null; LS.del('player'); render(); };
+    $('#logout').onclick = () => logout();
+  } else { bar.classList.add('hide'); bar.innerHTML=''; }
+}
+
+function showGate(msg){
+  paintChrome();
+  const out = LS.get('out');
+  app.innerHTML = `${menorahSVG()}
+  <form class="card center" id="gate" autocomplete="off">
+    <h2>${esc(t('codeTitle'))}</h2>
+    ${out ? `<div class="note">${esc(t('loggedOut'))}</div><br>` : ''}
+    <input type="password" id="code" autocomplete="current-password" aria-label="${esc(t('codeTitle'))}" required>
+    <br><br><button class="btn hot wide" type="submit">${esc(t('codeBtn'))}</button>
+    <div class="err" id="err" role="alert">${msg?esc(msg):''}</div>
+  </form>`;
+  const f = $('#gate');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const code = $('#code').value.trim(); if (!code) return;
+    $('#err').textContent = t('checking');
+    try { await enter(code, true); }
+    catch(err){ $('#err').textContent = err.message==='code' ? t('codeWrong') : t('loadFail'); }
+  };
+  setTimeout(()=>{ const c=$('#code'); if (c) c.focus(); }, 50);
+}
+
+async function enter(code, typed){
+  const {list, key} = await unlock(code);
+  roster = await prepRoster(list); cryptoKey = key;
+  room = await roomName(code);
+  LS.set('code', code); LS.del('out');
+  if (typed || !LS.get('login')) LS.set('login', String(Date.now()));
+  me = byId(LS.get('player')) || null;
+  connectRoom();
+  musicWanted = true;
+  loadMusic(key);
+  setPresence();
+  render();
+}
+
+function logout(){
+  clearPresence();
+  refs.forEach(r => r.off()); refs = [];
+  ['code','player','login'].forEach(LS.del);
+  LS.set('out','1');
+  musicWanted = false; stopMusic();
+  roster = null; me = null; S = null; V = {}; O = {}; room = null;
+  showGate();
+}
+
+let lastKey = '', scrolledTrivia = -1;
+function render(){
+  if (!roster) return;
+  paintChrome();
+  if (!me) return renderPick();
+  const phase = S ? S.phase : 'lobby';
+  const key = `${phase}:${S?S.round:0}:${me.id}:${lang}`;
+  const fresh = key !== lastKey; lastKey = key;
+  const sx = window.scrollY;
+  let html;
+  if (phase==='vote') html = renderVote();
+  else if (phase==='reveal') html = renderReveal();
+  else if (phase==='end') html = renderEnd();
+  else html = renderLobby();
+  app.innerHTML = html;
+  app.classList.toggle('static', !fresh);
+  bind();
+  window.scrollTo(0, fresh ? 0 : sx);
+  tick();
+  maybeScrollTrivia();
+}
+
+function renderPick(){
+  lastKey = '';
+  app.innerHTML = `<div class="card"><h2 class="center">${esc(t('whoAreYou'))}</h2>
+  <div class="grid">${roster.map(p=>`<button class="pick" type="button" data-pick="${p.id}">${av(p,64)}<span>${esc(nm(p))}</span></button>`).join('')}</div></div>`;
+  app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+    if (presenceRef) clearPresence();
+    me = byId(b.dataset.pick); LS.set('player', me.id); setPresence(); render(); tryMusic();
+  });
+}
+
+function renderLobby(){
+  const on = onlineIds();
+  const modNames = mods().map(nm).join(lang==='he'?' ו':' & ');
+  let h = menorahSVG();
+  h += `<div class="card center"><h2>${esc(t('onlineNow',{n:on.length,t:roster.length}))}</h2>
+    <div class="chips" style="justify-content:center">${on.map(id=>chip(byId(id))).join('')}</div>
+    <p class="muted" style="margin-top:16px">${esc(t('waiting'))}<br>${esc(t('hostsAre',{m:modNames}))}</p></div>`;
+  if (me.mod){
+    const sh = LS.get('shuffle') !== '0';
+    h += `<div class="card mod"><h3>${esc(t('hostTools'))}</h3>
+      <label style="display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600"><input type="checkbox" id="shuf" ${sh?'checked':''} style="width:22px;height:22px"> ${esc(t('shuffle'))}</label>
+      <button class="btn hot wide" data-act="start" type="button">${esc(t('start'))} 🕎</button></div>`;
+  }
+  return h;
+}
+
+function qHeader(){
+  const q = curQ();
+  return `<div class="qtop"><span class="cat">${esc(tx(CATS[q[0]]))}</span><span class="badge">${esc(t('qOf',{x:S.i+1,y:S.order.length}))}</span></div>
+  <div class="qtext">${esc(q[lang==='he'?1:2])}</div>`;
+}
+
+let sel = {round:-1, a:null, b:null}, editing = -1;
+function renderVote(){
+  const q = curQ(); const two = !!q[3];
+  if (sel.round !== S.round) sel = {round:S.round, a:null, b:null};
+  const mine = V[me.id]; const iVoted = hasVoted(me.id);
+  const showPick = !iVoted || editing===S.round;
+  if (iVoted && editing!==S.round){ sel.a = mine.a; sel.b = mine.b||null; }
+  let h = menorahSVG();
+  h += `<div class="card">${qHeader()}
+    <div class="qtop"><span class="tsec" id="tsec"></span></div>
+    <div class="timer" id="timer"><i id="tbar"></i></div></div>`;
+  if (showPick){
+    const grid = role => `<div class="vgrid">${roster.map(p=>`<button type="button" class="vbtn ${sel[role]===p.id?'sel':''}" data-v="${role}" data-id="${p.id}">${av(p,48)}<span>${esc(nm(p))}</span></button>`).join('')}</div>`;
+    if (two){
+      h += `<div class="card"><p class="muted" style="margin:0">${esc(t('pickBoth'))}</p>
+        <span class="role">${esc(tx(q[3][0]))}</span>${grid('a')}
+        <br><span class="role b">${esc(tx(q[3][1]))}</span>${grid('b')}
+        <br><button class="btn hot wide" data-act="vote2" type="button" ${sel.a&&sel.b?'':'disabled'}>${esc(t('voteBtn'))}</button></div>`;
+    } else {
+      h += `<div class="card"><p class="muted" style="margin:0 0 10px">${esc(t('tapToVote'))}</p>${grid('a')}</div>`;
+    }
+  } else {
+    const picks = two ? `<span class="role">${esc(tx(q[3][0]))}</span> ${chip(byId(mine.a))} <br><span class="role b">${esc(tx(q[3][1]))}</span> ${chip(byId(mine.b))}` : chip(byId(mine.a));
+    h += `<div class="card center"><p style="font-weight:700;color:var(--ok)">${esc(t('voted'))}</p><div>${picks}</div><br>
+      <button class="btn light" data-act="change" type="button">${esc(t('change'))}</button></div>`;
+  }
+  const voters = roster.filter(p => hasVoted(p.id));
+  const tot = Math.max(onlineIds().length, voters.length);
+  h += `<div class="card"><h3>${esc(t('votedCount',{n:voters.length,t:tot}))}</h3><div class="chips">${voters.map(chip).join('')}</div></div>`;
+  if (me.mod) h += `<div class="card mod"><h3>${esc(t('hostTools'))}</h3><div class="row">
+      <button class="btn hot" data-act="reveal" type="button">${esc(t('revealNow'))}</button>
+      <button class="btn gold" data-act="add30" type="button">${esc(t('add30'))}</button>
+      <button class="btn light" data-act="skip" type="button">${esc(t('skip'))}</button>
+      <button class="btn" data-act="end" type="button">${esc(t('endGame'))}</button></div></div>`;
+  if (iVoted) h += triviaCard();
+  return h;
+}
+
+function countRole(role){
+  const c = {};
+  for (const p of roster){ const v = V[p.id]; if (v && v.round===S.round && v[role]) c[v[role]] = (c[v[role]]||0)+1; }
+  return c;
+}
+function barsFor(role){
+  const c = countRole(role); const ids = Object.keys(c).sort((x,y)=>c[y]-c[x]);
+  if (!ids.length) return `<p class="muted center">${esc(t('noVotes'))}</p>`;
+  const max = c[ids[0]]; const top = ids.filter(id=>c[id]===max);
+  let h = `<div class="bars">${ids.map(id=>`<div class="bar ${c[id]===max?'win':''}"><span class="nm">${esc(nm(byId(id)))}</span><div class="tr"><div class="fl" style="width:${Math.max(12,100*c[id]/max)}%">${c[id]}</div></div></div>`).join('')}</div>`;
+  h += `<div class="winner">${top.length>1?`<div class="tie">${esc(t('tie'))}</div>`:`<div class="muted">${esc(t('winnerIs'))}</div>`}
+    <div class="ppl">${top.map(id=>`<div>${av(byId(id),110)}<span>${esc(nm(byId(id)))}</span></div>`).join('')}</div></div>`;
+  return h;
+}
+function renderReveal(){
+  const q = curQ(); const last = S.i+1 >= S.order.length;
+  let h = menorahSVG();
+  h += `<div class="card">${qHeader()}`;
+  if (q[3]) h += `<span class="role">${esc(tx(q[3][0]))}</span>${barsFor('a')}<hr style="border:0;border-top:2px dashed var(--line);margin:16px 0"><span class="role b">${esc(tx(q[3][1]))}</span>${barsFor('b')}`;
+  else h += barsFor('a');
+  h += `<p class="story center">${esc(t('story'))}</p></div>`;
+  if (me.mod) h += `<div class="card mod"><h3>${esc(t('hostTools'))}</h3><div class="row">
+    <button class="btn hot" data-act="next" type="button">${esc(last?t('final'):t('next'))}</button>
+    <button class="btn" data-act="end" type="button">${esc(t('endGame'))}</button></div></div>`;
+  h += leaderboard();
+  h += triviaCard();
+  return h;
+}
+
+function ranked(list, cmp, same){
+  // list sorted; shared places on ties
+  list.sort(cmp);
+  list.forEach((x,i)=>{ x.rank = (i>0 && same(list[i-1],x)) ? list[i-1].rank : i+1; });
+  return list;
+}
+const MEDAL = ['','🥇','🥈','🥉'];
+function lbRow(p, rank, right, medal=true){
+  if (!medal) rank = rank>3 ? rank : rank+100;
+  const show = rank>100 ? rank-100 : rank;
+  return `<div class="lbr ${rank<=3?'r'+rank:''} ${p.id===me.id?'me-row':''}"><span class="rk">${MEDAL[rank]||show}</span>${av(p,36)}<span class="n">${esc(nm(p))}</span><span class="p">${esc(right)}</span></div>`;
+}
+function scores(){
+  const tally = (S && S.tally) || {};
+  return ranked(roster.map(p=>({p, pts:tally[p.id]||0})), (a,b)=>b.pts-a.pts, (a,b)=>a.pts===b.pts);
+}
+function leaderboard(){
+  return `<div class="card"><h3>${esc(t('lbTitle'))}</h3><div class="lb">${scores().map(x=>lbRow(x.p,x.rank,t('pts',{n:x.pts}),x.pts>0)).join('')}</div></div>`;
+}
+function triviaScores(){
+  const rows = [];
+  for (const p of roster){
+    const tv = V[p.id] && V[p.id].tv;
+    if (!tv || tv.g !== S.game || !tv.a) continue;
+    const vals = Object.values(tv.a);
+    rows.push({p, n: vals.filter(v=>v===0).length, t: vals.length});
+  }
+  return ranked(rows, (a,b)=>b.n-a.n || a.t-b.t, (a,b)=>a.n===b.n && a.t===b.t);
+}
+function renderEnd(){
+  let h = `<div class="card center"><h2>${esc(t('endTitle'))}</h2>${menorahSVG().replace('class="night"','class="night" style="color:var(--field)"')}</div>`;
+  const sc = scores(); const best = sc.length ? sc[0].pts : 0;
+  const champs = best>0 ? sc.filter(x=>x.pts===best) : [];
+  if (champs.length){
+    h += `<div class="card champ"><div class="crown" aria-hidden="true">👑</div>
+      <div class="ppl">${champs.map(x=>`<div>${av(x.p,110)}<span>${esc(nm(x.p))}</span></div>`).join('')}</div>
+      <div class="ttl">${esc(champs.length>1?t('champN'):t('champ1'))} · ${esc(t('pts',{n:best}))}</div></div>`;
+    h += confetti();
+  }
+  const tr = triviaScores();
+  h += `<div class="card"><h3>${esc(t('triviaLb'))}</h3>${tr.length?`<div class="lb">${tr.map(x=>lbRow(x.p,x.rank,t('nCorrect',{n:x.n,t:x.t}),x.n>0)).join('')}</div>`:`<p class="muted">${esc(t('noTrivia'))}</p>`}</div>`;
+  h += leaderboard();
+  h += `<div class="note center">${esc(t('logoutSoon'))}</div>`;
+  if (me.mod) h += `<div class="card mod"><button class="btn hot wide" data-act="lobby" type="button">${esc(t('newGame'))}</button></div>`;
+  return h;
+}
+let confettiHtml = null;
+function confetti(){
+  if (!confettiHtml){
+    const em = ['✨','⭐','🎉','🪙','🍩','✡️'], cols=['#ff6a2b','#f3c33c','#8a4fd6','#3a86ff','#06a77d','#ff006e'];
+    let s = '<div class="confetti" aria-hidden="true">';
+    for (let i=0;i<36;i++){
+      const left = (i*97)%100, dur = 5+((i*37)%50)/10, delay = -((i*53)%60)/10;
+      s += i%3===2
+        ? `<i class="dot" style="left:${left}%;background:${cols[i%cols.length]};animation-duration:${dur}s;animation-delay:${delay}s"></i>`
+        : `<i style="left:${left}%;font-size:${18+(i%4)*5}px;animation-duration:${dur}s;animation-delay:${delay}s">${em[i%em.length]}</i>`;
+    }
+    confettiHtml = s + '</div>';
+  }
+  return confettiHtml;
+}
+
+/* ---------- trivia ---------- */
+function myTrivia(){
+  const k = roster.findIndex(p=>p.id===me.id);
+  const perm = shuffled(TV.length, rngFor(S.game));
+  const qi = perm[(S.i + k*3) % TV.length];
+  const order = shuffled(4, rngFor(`${S.game}:${me.id}:${qi}`));
+  return {qi, order};
+}
+function myTriviaAnswer(){
+  const tv = V[me.id] && V[me.id].tv;
+  if (!tv || tv.g !== S.game || !tv.a) return undefined;
+  return tv.a['q'+S.i];
+}
+function triviaCard(){
+  const {qi, order} = myTrivia(); const item = TV[qi]; const ans = myTriviaAnswer();
+  return `<div class="card trivia" id="trivia"><h3>${esc(t('triviaTitle'))}</h3>
+   <div class="tq">${esc(item[L()])}</div>
+   <div class="tgrid">${order.map(o=>`<button type="button" class="topt ${ans===o?'sel':''}" data-tv="${o}" ${ans!==undefined?'disabled':''}>${esc(item[2][o][L()])}</button>`).join('')}</div>
+   ${ans!==undefined?`<div class="saved">${esc(t('triviaSaved'))}</div>`:''}</div>`;
+}
+function maybeScrollTrivia(){
+  const el = $('#trivia');
+  if (!el || scrolledTrivia===S.i+':'+S.game) return;
+  if (myTriviaAnswer()!==undefined){ scrolledTrivia = S.i+':'+S.game; return; }
+  scrolledTrivia = S.i+':'+S.game;
+  setTimeout(()=>el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth', block:'center'}), 400);
+}
+function answerTrivia(o){
+  if (myTriviaAnswer()!==undefined) return;
+  const mine = V[me.id]; const key = 'q'+S.i;
+  const ref = rref('votes/'+me.id);
+  if (!mine) ref.set({round:-1, a:'-', tv:{g:S.game, a:{[key]:o}}});
+  else if (!mine.tv || mine.tv.g !== S.game) ref.child('tv').set({g:S.game, a:{[key]:o}});
+  else ref.child('tv/a/'+key).set(o);
+}
+
+/* ---------- events ---------- */
+function bind(){
+  app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+    const role = b.dataset.v, id = b.dataset.id; const two = !!curQ()[3];
+    sel[role] = id;
+    if (!two) castVote(id, null); else render();
+  });
+  app.querySelectorAll('[data-tv]').forEach(b => b.onclick = () => answerTrivia(+b.dataset.tv));
+  app.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
+  const sh = $('#shuf'); if (sh) sh.onchange = () => LS.set('shuffle', sh.checked?'1':'0');
+}
+function castVote(a, b){
+  if (!S || S.phase!=='vote' || now() >= S.endsAt) return;
+  editing = -1;
+  rref('votes/'+me.id).update({round:S.round, a, b: b||null});
+}
+const sref = () => rref('state');
+function act(a){
+  const R = S ? S.round : 0;
+  if (a==='vote2') return castVote(sel.a, sel.b);
+  if (a==='change'){ editing = S.round; return render(); }
+  if (!me.mod) return;
+  if (a==='start'){
+    const shuffle = $('#shuf') ? $('#shuf').checked : true;
+    const order = shuffle ? shuffled(Q.length, Math.random) : [...Q.keys()];
+    const n = now();
+    sref().transaction(cur => ({game:n, phase:'vote', order, i:0, round:((cur&&cur.round)||0)+1, shuffle, endsAt:n+VOTE_SECONDS*1000, dur:VOTE_SECONDS}));
+  }
+  if (a==='reveal') doReveal(R);
+  if (a==='add30') sref().transaction(cur => { if (!cur || cur.phase!=='vote' || cur.round!==R) return; cur.endsAt = Math.max(cur.endsAt, now()) + 30000; cur.dur = (cur.dur||VOTE_SECONDS) + 30; return cur; });
+  if (a==='skip' || a==='next') sref().transaction(cur => {
+    if (!cur || cur.round!==R || cur.phase!==(a==='skip'?'vote':'reveal')) return;
+    if (cur.i+1 < cur.order.length){ const n=now(); cur.i++; cur.round++; cur.phase='vote'; cur.endsAt=n+VOTE_SECONDS*1000; cur.dur=VOTE_SECONDS; }
+    else { cur.phase='end'; cur.endedAt=now(); }
+    return cur;
+  });
+  if (a==='end'){ if (!confirm(t('confirmEnd'))) return; sref().transaction(cur => { if (!cur || cur.phase==='end' || cur.phase==='lobby') return; cur.phase='end'; cur.endedAt=now(); return cur; }); }
+  if (a==='lobby') sref().transaction(cur => ({phase:'lobby', round:(cur&&cur.round)||0}));
+}
+let revealing = -1;
+function doReveal(R){
+  if (revealing===R) return; revealing = R;
+  const votes = JSON.parse(JSON.stringify(V));
+  sref().transaction(cur => {
+    if (!cur || cur.phase!=='vote' || cur.round!==R) return;
+    const q = Q[cur.order[cur.i]]; const tally = Object.assign({}, cur.tally||{});
+    for (const role of (q[3] ? ['a','b'] : ['a'])){
+      const c = {};
+      for (const id in votes){ const v = votes[id]; if (v && v.round===R && v[role] && byId(id)) c[v[role]] = (c[v[role]]||0)+1; }
+      const max = Math.max(0, ...Object.values(c)); if (!max) continue;
+      for (const id in votes){ const v = votes[id]; if (v && v.round===R && v[role] && byId(id) && c[v[role]]===max) tally[id] = (tally[id]||0)+1; }
+    }
+    cur.tally = tally; cur.phase = 'reveal';
+    return cur;
+  }).catch(()=>{}).finally(()=>{ if (revealing===R) setTimeout(()=>{ if (revealing===R) revealing=-1; }, 2000); });
+}
+
+/* ---------- ticker: countdown, auto reveal, auto logout ---------- */
+function tick(){
+  if (!roster) return;
+  if (S && S.phase==='vote'){
+    const left = Math.max(0, S.endsAt - now());
+    const bar = $('#tbar'), sec = $('#tsec'), tm = $('#timer');
+    if (bar){
+      const dur = (S.dur||VOTE_SECONDS)*1000;
+      bar.style.width = Math.min(100, 100*left/dur) + '%';
+      const low = left < 10000; tm.classList.toggle('low', low); sec.classList.toggle('low', low);
+      sec.textContent = left>0 ? `⏳ ${Math.ceil(left/1000)}` : t('timeUp');
+    }
+    if (me && me.mod){
+      const on = onlineIds(); const all = on.length>=2 && on.every(hasVoted);
+      if (left<=0 || all) doReveal(S.round);
+    }
+  }
+  // auto logout
+  const login = +LS.get('login') || Date.now();
+  if (S && S.phase==='end' && S.endedAt){
+    const endedLocal = S.endedAt - offset;
+    if (login <= endedLocal && Date.now() - endedLocal > END_LOGOUT_SECONDS*1000) return logout();
+  }
+  const busy = S && (S.phase==='vote' || S.phase==='reveal');
+  if (!busy && Date.now() - login > SESSION_MINUTES*60000) return logout();
+}
+setInterval(tick, 250);
+
+/* ---------- boot ---------- */
+(async function boot(){
+  paintChrome();
+  const code = LS.get('code');
+  if (code){
+    app.innerHTML = menorahSVG() + `<div class="card center muted">${esc(t('checking'))}</div>`;
+    try { await enter(code, false); }
+    catch(e){ if (e.message==='code') LS.del('code'); showGate(e.message==='code'?'':t('loadFail')); }
+  } else showGate();
+})();
+</script>
+</body>
+</html>

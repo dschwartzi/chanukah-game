@@ -1,0 +1,31 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        "state": {
+          ".read": "$room.matches(/^[0-9a-f]{32}$/)",
+          ".write": "$room.matches(/^[0-9a-f]{32}$/) && newData.exists()",
+          ".validate": "newData.hasChildren(['phase', 'round']) && newData.child('phase').isString() && newData.child('phase').val().matches(/^(lobby|vote|reveal|end)$/) && newData.child('round').isNumber()"
+        },
+        "votes": {
+          ".read": "$room.matches(/^[0-9a-f]{32}$/)",
+          "$p": {
+            ".write": "$room.matches(/^[0-9a-f]{32}$/) && $p.matches(/^p[0-9]+$/) && newData.exists()",
+            ".validate": "newData.hasChildren(['round', 'a'])"
+          }
+        },
+        "online": {
+          ".read": "$room.matches(/^[0-9a-f]{32}$/)",
+          "$p": {
+            ".write": "$room.matches(/^[0-9a-f]{32}$/) && $p.matches(/^p[0-9]+$/) && (!newData.exists() || newData.val() === true)"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

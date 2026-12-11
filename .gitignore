@@ -1,0 +1,6 @@
+photos/
+tools/*.mp3
+*.mp3
+roster.json
+.DS_Store
+.firebase/
